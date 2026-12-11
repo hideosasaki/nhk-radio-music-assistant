@@ -31,7 +31,7 @@ class MusicProvider:
     def instance_id(self) -> str:
         return getattr(self.config, "instance_id", "nhk_radio_ma")
 
-    def update_config_value(self, key: str, value: Any) -> None:
+    def _update_config_value(self, key: str, value: Any) -> None:
         pass
 
     async def recommendations(self) -> list:

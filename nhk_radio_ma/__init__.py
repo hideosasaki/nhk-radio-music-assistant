@@ -104,58 +104,52 @@ async def setup(mass: Any, manifest: Any, config: Any) -> NhkRadioProvider:
     return NhkRadioProvider(mass, manifest, config, SUPPORTED_FEATURES)
 
 
-async def get_config_entries(
-    mass: Any,
-    instance_id: str | None = None,
-    action: str | None = None,
-    values: dict[str, Any] | None = None,
-) -> tuple[ConfigEntry, ...]:
-    """Get config entries for this provider."""
-    from music_assistant_models.config_entries import (
-        ConfigEntry,
-        ConfigEntryType,
-        ConfigValueOption,
-    )
-
-    area_options = [
-        ConfigValueOption(title=name, value=area_id)
-        for area_id, name in AREAS.items()
-    ]
-
-    return (
-        ConfigEntry(
-            key=CONF_AREA,
-            type=ConfigEntryType.STRING,
-            label="Area",
-            default_value="tokyo",
-            required=True,
-            options=area_options,
-        ),
-        ConfigEntry(
-            key=CONF_STORED_RADIOS,
-            type=ConfigEntryType.STRING,
-            label=CONF_STORED_RADIOS,
-            default_value=[],
-            hidden=True,
-            multi_value=True,
-        ),
-        ConfigEntry(
-            key=CONF_STORED_PODCASTS,
-            type=ConfigEntryType.STRING,
-            label=CONF_STORED_PODCASTS,
-            default_value=[],
-            hidden=True,
-            multi_value=True,
-        ),
-    )
-
-
 class NhkRadioProvider(MusicProvider):
     """NHK Radio Music Provider."""
 
     _client: NhkRadioClient
     _live_cache: dict[str, LiveInfo]
     _live_watcher_task: asyncio.Task | None
+
+    async def get_config_entries(self) -> tuple[ConfigEntry, ...]:
+        """Return the config entries for this provider instance."""
+        from music_assistant_models.config_entries import (
+            ConfigEntry,
+            ConfigEntryType,
+            ConfigValueOption,
+        )
+
+        area_options = [
+            ConfigValueOption(title=name, value=area_id)
+            for area_id, name in AREAS.items()
+        ]
+
+        return (
+            ConfigEntry(
+                key=CONF_AREA,
+                type=ConfigEntryType.STRING,
+                label="Area",
+                default_value="tokyo",
+                required=True,
+                options=area_options,
+            ),
+            ConfigEntry(
+                key=CONF_STORED_RADIOS,
+                type=ConfigEntryType.STRING,
+                label=CONF_STORED_RADIOS,
+                default_value=[],
+                hidden=True,
+                multi_value=True,
+            ),
+            ConfigEntry(
+                key=CONF_STORED_PODCASTS,
+                type=ConfigEntryType.STRING,
+                label=CONF_STORED_PODCASTS,
+                default_value=[],
+                hidden=True,
+                multi_value=True,
+            ),
+        )
 
     async def handle_async_init(self) -> None:
         """Initialize the provider."""
@@ -566,7 +560,7 @@ class NhkRadioProvider(MusicProvider):
             if item.item_id in stored:
                 return False
             stored.append(item.item_id)
-            self.update_config_value(CONF_STORED_PODCASTS, stored)
+            self._update_config_value(CONF_STORED_PODCASTS, stored)
             return True
 
         stored = list(self.config.get_value(CONF_STORED_RADIOS) or [])
@@ -574,7 +568,7 @@ class NhkRadioProvider(MusicProvider):
         if item_id in stored:
             return False
         stored.append(item_id)
-        self.update_config_value(CONF_STORED_RADIOS, stored)
+        self._update_config_value(CONF_STORED_RADIOS, stored)
         return True
 
     async def library_remove(
@@ -588,14 +582,14 @@ class NhkRadioProvider(MusicProvider):
             if prov_item_id not in stored:
                 return False
             stored.remove(prov_item_id)
-            self.update_config_value(CONF_STORED_PODCASTS, stored)
+            self._update_config_value(CONF_STORED_PODCASTS, stored)
             return True
 
         stored = list(self.config.get_value(CONF_STORED_RADIOS) or [])
         if prov_item_id not in stored:
             return False
         stored.remove(prov_item_id)
-        self.update_config_value(CONF_STORED_RADIOS, stored)
+        self._update_config_value(CONF_STORED_RADIOS, stored)
         return True
 
     # --- Stream ---

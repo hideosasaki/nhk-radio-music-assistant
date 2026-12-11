@@ -186,6 +186,6 @@ def provider(mock_nhk_client: AsyncMock) -> NhkRadioProvider:
     def _update_config(key: str, value: object) -> None:
         config_values[key] = value
 
-    p.update_config_value = _update_config  # type: ignore[assignment]
+    p._update_config_value = _update_config  # type: ignore[assignment]
 
     return p

@@ -464,12 +464,11 @@ async def test_parse_radio_no_thumbnail(
 # --- Config ---
 
 
-async def test_get_config_entries() -> None:
+async def test_get_config_entries(provider: NhkRadioProvider) -> None:
     """get_config_entries returns valid ConfigEntry objects."""
-    from nhk_radio_ma import get_config_entries
     from music_assistant_models.config_entries import ConfigEntry, ConfigEntryType
 
-    entries = await get_config_entries(mass=None)
+    entries = await provider.get_config_entries()
     assert len(entries) == 3
 
     area_entry = entries[0]
@@ -537,3 +536,43 @@ async def test_recommendations_favorite_error(
     # Only live channels, no episodes
     episodes = [item for item in result[0].items if isinstance(item, PodcastEpisode)]
     assert len(episodes) == 0
+
+
+# --- Config (Music Assistant 2.10) ---
+
+
+async def test_config_entries_parse_stored_values() -> None:
+    """Stored values are read back through the instance's config entries.
+
+    MA 2.10 resolves the entries via the provider instance's
+    ``get_config_entries()`` and parses the stored raw config against them;
+    only declared keys become values.
+    """
+    from types import SimpleNamespace
+
+    from music_assistant_models.config_entries import ProviderConfig
+
+    from nhk_radio_ma.const import CONF_AREA
+
+    raw_conf = {
+        "type": "music",
+        "domain": DOMAIN,
+        "instance_id": DOMAIN,
+        "values": {
+            CONF_AREA: "nagoya",
+            CONF_STORED_RADIOS: ["live:r1"],
+            CONF_STORED_PODCASTS: ["series:F684/01"],
+        },
+    }
+    p = NhkRadioProvider(
+        SimpleNamespace(),
+        SimpleNamespace(domain=DOMAIN),
+        SimpleNamespace(instance_id=DOMAIN),
+        set(),
+    )
+    entries = await p.get_config_entries()
+    config = ProviderConfig.parse(entries, raw_conf)
+
+    assert config.get_value(CONF_AREA) == "nagoya"
+    assert config.get_value(CONF_STORED_RADIOS) == ["live:r1"]
+    assert config.get_value(CONF_STORED_PODCASTS) == ["series:F684/01"]
