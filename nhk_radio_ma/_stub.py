@@ -33,7 +33,3 @@ class MusicProvider:
 
     def _update_config_value(self, key: str, value: Any) -> None:
         pass
-
-    async def recommendations(self) -> list:
-        """Return recommendations (stub)."""
-        return []

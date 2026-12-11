@@ -97,6 +97,7 @@ SUPPORTED_FEATURES = {
 }
 
 _HLS_TIMEOUT = aiohttp.ClientTimeout(total=30)
+_RECOMMENDATIONS_ROW_ID = "recommendations"
 
 
 async def setup(mass: Any, manifest: Any, config: Any) -> NhkRadioProvider:
@@ -358,8 +359,23 @@ class NhkRadioProvider(MusicProvider):
 
     # --- Recommendations ---
 
-    async def recommendations(self) -> list[RecommendationFolder]:
-        """Return recommendations for the Home screen."""
+    async def get_recommendations(self) -> list[RecommendationFolder]:
+        """Return the recommendation rows (without items) for the Discover screen."""
+        return [
+            RecommendationFolder(
+                item_id=_RECOMMENDATIONS_ROW_ID,
+                provider=self.instance_id,
+                name="NHK Radio",
+                path=f"{DOMAIN}://",
+            )
+        ]
+
+    async def get_recommendation_items(
+        self, item_id: str
+    ) -> UniqueList[Radio | PodcastEpisode | BrowseFolder]:
+        """Return the items of a recommendation row."""
+        if item_id != _RECOMMENDATIONS_ROW_ID:
+            return UniqueList()
         items: UniqueList = UniqueList()
 
         # Browse link
@@ -400,19 +416,7 @@ class NhkRadioProvider(MusicProvider):
         )
         for ep in favorite_episodes:
             items.append(ep)
-
-        if not items:
-            return []
-
-        return [
-            RecommendationFolder(
-                item_id="recommendations",
-                provider=DOMAIN,
-                name="NHK Radio",
-                path=f"{DOMAIN}://",
-                items=items,
-            )
-        ]
+        return items
 
     # --- Search ---
 

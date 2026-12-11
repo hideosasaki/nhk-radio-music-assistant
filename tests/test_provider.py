@@ -491,15 +491,32 @@ async def test_get_config_entries(provider: NhkRadioProvider) -> None:
 # --- Recommendations ---
 
 
+async def test_recommendation_rows(
+    provider: NhkRadioProvider, mock_nhk_client: AsyncMock
+) -> None:
+    """The row listing is a single static row without items or API calls."""
+    result = await provider.get_recommendations()
+    assert len(result) == 1
+    assert isinstance(result[0], RecommendationFolder)
+    assert result[0].name == "NHK Radio"
+    assert result[0].item_id == "recommendations"
+    assert len(result[0].items) == 0
+    mock_nhk_client.get_live_programs.assert_not_awaited()
+
+
+async def test_recommendation_items_unknown_row(
+    provider: NhkRadioProvider,
+) -> None:
+    """An unknown row id yields no items."""
+    assert len(await provider.get_recommendation_items("unknown")) == 0
+
+
 async def test_recommendations_includes_live_channels(
     provider: NhkRadioProvider,
 ) -> None:
     """Recommendations include live channels even without favorites."""
-    result = await provider.recommendations()
-    assert len(result) == 1
-    assert isinstance(result[0], RecommendationFolder)
-    assert result[0].name == "NHK Radio"
-    radios = [item for item in result[0].items if isinstance(item, Radio)]
+    items = await provider.get_recommendation_items("recommendations")
+    radios = [item for item in items if isinstance(item, Radio)]
     assert len(radios) == 3
     assert {r.item_id for r in radios} == {"live:r1", "live:r2", "live:fm"}
 
@@ -511,9 +528,7 @@ async def test_recommendations_with_favorites(
     podcast = _podcast("series:F684/01", "テストシリーズ")
     await provider.library_add(podcast)
 
-    result = await provider.recommendations()
-    assert len(result) == 1
-    items = result[0].items
+    items = await provider.get_recommendation_items("recommendations")
     radios = [item for item in items if isinstance(item, Radio)]
     episodes = [item for item in items if isinstance(item, PodcastEpisode)]
     assert len(radios) == 3
@@ -531,10 +546,9 @@ async def test_recommendations_favorite_error(
 
     mock_nhk_client.get_ondemand_programs.side_effect = ValueError("not found")
 
-    result = await provider.recommendations()
-    assert len(result) == 1
+    items = await provider.get_recommendation_items("recommendations")
     # Only live channels, no episodes
-    episodes = [item for item in result[0].items if isinstance(item, PodcastEpisode)]
+    episodes = [item for item in items if isinstance(item, PodcastEpisode)]
     assert len(episodes) == 0
 
 
