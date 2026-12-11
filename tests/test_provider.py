@@ -69,10 +69,10 @@ async def test_browse_root(provider: NhkRadioProvider) -> None:
 async def test_browse_live(provider: NhkRadioProvider) -> None:
     """Live returns Radio items for each channel."""
     result = await provider.browse(f"{DOMAIN}://live")
-    assert len(result) == 3
+    assert len(result) == 2
     assert all(isinstance(r, Radio) for r in result)
     item_ids = {r.item_id for r in result}
-    assert item_ids == {"live:r1", "live:r2", "live:fm"}
+    assert item_ids == {"live:r1", "live:fm"}
 
 
 async def test_browse_new_series_list(provider: NhkRadioProvider) -> None:
@@ -517,8 +517,8 @@ async def test_recommendations_includes_live_channels(
     """Recommendations include live channels even without favorites."""
     items = await provider.get_recommendation_items("recommendations")
     radios = [item for item in items if isinstance(item, Radio)]
-    assert len(radios) == 3
-    assert {r.item_id for r in radios} == {"live:r1", "live:r2", "live:fm"}
+    assert len(radios) == 2
+    assert {r.item_id for r in radios} == {"live:r1", "live:fm"}
 
 
 async def test_recommendations_with_favorites(
@@ -531,7 +531,7 @@ async def test_recommendations_with_favorites(
     items = await provider.get_recommendation_items("recommendations")
     radios = [item for item in items if isinstance(item, Radio)]
     episodes = [item for item in items if isinstance(item, PodcastEpisode)]
-    assert len(radios) == 3
+    assert len(radios) == 2
     assert len(episodes) == 1
     assert episodes[0].item_id == "od:F684/01/ep001"
     assert episodes[0].name == "テストシリーズ"  # uses series title, not episode title

@@ -34,7 +34,7 @@ def _make_area() -> Area:
         id="nagoya",
         name="名古屋",
         areakey="300",
-        channels=[_make_channel("r1", "R1"), _make_channel("r2", "R2"), _make_channel("fm", "FM")],
+        channels=[_make_channel("r1", "R1"), _make_channel("fm", "FM")],
     )
 
 
@@ -117,7 +117,6 @@ def mock_nhk_client() -> AsyncMock:
     # Live
     client.get_live_programs.return_value = {
         "r1": _make_live_info("r1", "R1"),
-        "r2": _make_live_info("r2", "R2"),
         "fm": _make_live_info("fm", "FM"),
     }
     client.get_channels.return_value = _make_area().channels
